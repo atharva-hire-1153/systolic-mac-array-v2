@@ -31,3 +31,11 @@ This file feeds the final design report.
 
 ## D7. Clock target: 20 ns (50 MHz), provisional
 - To be confirmed by the clock sweep in Week 2.
+
+## D8. Verification approach for the PE
+- Why: random stimulus checked every cycle against an independent 64-bit reference model finds sign and width bugs that directed tests miss. A short hand-computed directed test guards against the model and the RTL sharing a misconception. Corner values (most negative, most positive, -1, 0) are oversampled because overflow and sign bugs live there.
+- Four width combinations (8/19, 8/32, 4/12, 12/28) show the parameters work, not just the defaults.
+- Evidence: three deliberately broken PEs (unsigned act_in, swapped enable priority, product truncated to 8 bits) are all caught.
+
+## D3 evidence (added in Week 2)
+- Vivado elaboration infers synchronous-reset registers (RTL_REG_SYNC with RST and CE pins) for all three register banks (psum_out, act_out, weight_reg).
