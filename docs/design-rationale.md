@@ -62,3 +62,14 @@ This file feeds the final design report.
 - Area is flat down to 15 ns (6630 um2), +0.2 percent at 12 ns, +7 percent at 10 ns where the tool upsizes gates and still fails.
 - Why 15 ns: over 2 ns of margin at no area cost. A full array has longer wires and a heavier clock load, so slack will shrink. 12 ns is a stretch goal once the array closes timing.
 - Note: OpenLane reports "Flow complete" even when slack is negative, so always read the slack value.
+
+## D2 addendum: why 32 -> 19 bits saved 35 percent, not about 5 percent
+- Counting only the 13 removed flops and 13 removed adder bits predicts a saving of a few percent. The measured saving was 35 percent (about 275 um2 per accumulator bit).
+- Evidence: the gate census shows XOR/XNOR gates falling from 92-99 to 45, with total logic roughly halving.
+- Best explanation (consistent with the data, not confirmed in the synthesis tool internals): the multiplier adds about 9 rows (8 partial products plus psum_in), and each row is sign-extended to the full accumulator width. Widening by 13 bits adds 13 columns to about 9 rows, roughly 117 one-bit additions, not 13.
+
+## D7 (resolved). Clock target: 15 ns (67 MHz), stretch 12 ns
+- Sweep of the v2 PE (ACC_WIDTH=19), worst-corner setup slack: 20 ns +6.20, 15 ns +2.23, 12 ns +0.19, 10 ns -0.45 (fails).
+- Area is flat down to 15 ns (6630 um2), +0.2 percent at 12 ns, +7 percent at 10 ns where the tool upsizes gates and still fails.
+- Why 15 ns: over 2 ns of margin at no area cost. A full array has longer wires and a heavier clock load, so slack will shrink. 12 ns is a stretch goal once the array closes timing.
+- Note: OpenLane reports "Flow complete" even when slack is negative, so always read the slack value.
