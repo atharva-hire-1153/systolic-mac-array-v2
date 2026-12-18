@@ -10,3 +10,4 @@
 *.sim/
 *.xpr
 __pycache__/
+vivado/
