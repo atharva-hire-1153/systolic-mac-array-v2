@@ -39,3 +39,15 @@ This file feeds the final design report.
 
 ## D3 evidence (added in Week 2)
 - Vivado elaboration infers synchronous-reset registers (RTL_REG_SYNC with RST and CE pins) for all three register banks (psum_out, act_out, weight_reg).
+
+## Week 2 evidence: v1 PE vs v2 PE (Sky130, 20 ns clock, OpenLane default settings)
+
+| Run | Flops | Cells | Cell area (um2) | Worst setup slack (ns) | Worst hold slack (ns) |
+|---|---|---|---|---|---|
+| v1 PE (32-bit acc, async reset) | 48 | 1579 | 10206 | 2.22 | 0.107 |
+| v2 PE, ACC_WIDTH=32 (sync reset + enables) | 48 | 1615 | 10202 | 3.23 | 0.116 |
+| v2 PE, ACC_WIDTH=19 | 35 | 995 | 6630 | 6.20 | 0.117 |
+
+- D2 (right-sized accumulator): going from 32 to 19 bits cut cell area by 35 percent and cell count by 38 percent, and gained about 3 ns of setup slack. This accounts for essentially all of the improvement over v1.
+- D3/D4 (sync reset + enables): area-neutral at the same width (-0.04 percent), +36 cells, no timing penalty (+1.0 ns slack vs v1). The reset and enable logic costs nothing measurable.
+- Power estimates (v1 1.90, v2-32 0.86, v2-19 0.52 mW) assume default vectorless activity and are not used for decisions.
