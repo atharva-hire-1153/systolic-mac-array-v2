@@ -11,3 +11,4 @@
 *.xpr
 __pycache__/
 vivado/
+runs/
