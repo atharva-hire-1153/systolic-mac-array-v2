@@ -96,3 +96,11 @@ This file feeds the final design report.
 
 ## D14. Counter width follows N: clog2(2*N) bits
 - Why: v1 counters were sized for N=4 only. The count range is 0 to 2N-1, so the width is computed from N and the design works for any N.
+
+## D15. Array verification: NumPy golden vectors, two test sets per size
+- Why: the golden model is one NumPy matrix product, independent of the Verilog, so it cannot share a misunderstanding of the timing. Set 0 is random weights and activations plus corner cases. Set 1 uses worst-case weights (all -128) and extreme activations to push the accumulator to its limit.
+- N = 3, 4 and 8 are tested. N = 3 is not a power of two, so it exercises the counter and capture logic differently.
+- Weights are loaded once and 200 passes run on them, which shows that weights persist (D11).
+- Evidence for D2: the worst-case result is N * 2^14. For N=4 that is 65536, one more than a 17-bit signed number can hold (65535). For N=8 it is 131072, one more than an 18-bit signed number can hold (131071). For powers of two the formula 2*DATA_WIDTH + clog2(N) is exactly the minimum safe width.
+- The testbench also checks busy and result_valid behaviour, that a stray start_load during a pass is ignored (D11), and that results stay put while idle (D13).
+- Test-the-test: four deliberately broken versions (capture one cycle late, weights in the wrong order, command accepted while busy, result_valid not held) are all caught.
