@@ -73,3 +73,11 @@ This file feeds the final design report.
 - Area is flat down to 15 ns (6630 um2), +0.2 percent at 12 ns, +7 percent at 10 ns where the tool upsizes gates and still fails.
 - Why 15 ns: over 2 ns of margin at no area cost. A full array has longer wires and a heavier clock load, so slack will shrink. 12 ns is a stretch goal once the array closes timing.
 - Note: OpenLane reports "Flow complete" even when slack is negative, so always read the slack value.
+
+## D9. Flat bit-vector ports with indexed slicing
+- Why: v1's unpacked array ports could not be parsed by OpenLane's Yosys frontend. One wide bus per port, with element i at bits [i*W +: W], is plain Verilog-2001 and works everywhere.
+- Evidence: pe_grid passes Yosys read and synthesis with no errors, and passes simulation for N = 2, 3, 4 and 8.
+
+## D10. Datapath (pe_grid) separate from the controller
+- Why: the grid only wires PEs together; timing and control live elsewhere. This lets the Week 5 controller (self-feeding, with a skew bank) replace the testbench-driven control without touching the datapath, and makes each piece testable on its own.
+- ACC_WIDTH is derived from N inside the grid (2*DATA_WIDTH + clog2(N)), so the accumulator can never be too narrow for the array size (D2).
