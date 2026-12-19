@@ -1,0 +1,10 @@
+{
+  "DESIGN_NAME": "systolic_array",
+  "VERILOG_FILES": [
+    "dir::../../rtl/PE_MAC.v",
+    "dir::../../rtl/pe_grid.v",
+    "dir::../../rtl/systolic_array.v"
+  ],
+  "CLOCK_PORT": "clk",
+  "CLOCK_PERIOD": 15
+}
