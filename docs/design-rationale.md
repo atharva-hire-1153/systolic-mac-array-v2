@@ -104,3 +104,14 @@ This file feeds the final design report.
 - Evidence for D2: the worst-case result is N * 2^14. For N=4 that is 65536, one more than a 17-bit signed number can hold (65535). For N=8 it is 131072, one more than an 18-bit signed number can hold (131071). For powers of two the formula 2*DATA_WIDTH + clog2(N) is exactly the minimum safe width.
 - The testbench also checks busy and result_valid behaviour, that a stray start_load during a pass is ignored (D11), and that results stay put while idle (D13).
 - Test-the-test: four deliberately broken versions (capture one cycle late, weights in the wrong order, command accepted while busy, result_valid not held) are all caught.
+
+## Week 3 evidence: first OpenLane run of the 4x4 array (Sky130, 15 ns)
+- D1/D9 (flat ports): the 4x4 array (three files, flat buses) completes all 78 flow stages. The v1 array stopped at stage 5.
+- Result: 578 flops, 13197 cells, 85437 um2 cell area, die 449 x 460 um (44.6 percent filled), worst setup slack +2.17 ns, worst hold slack +0.111 ns. No setup, hold or slew violations. DRC (Magic and KLayout) 0 errors, LVS clean.
+- Open items (flow settings, not RTL), to be fixed at the start of Week 4:
+  1. Antenna check FAILS in the final report: 2 nets, 2 pins. An earlier antenna report (step 39) lists 9 nets and 14 pins, so the repair step fixed most but not all. Rule violated: required side-area ratio 400.
+  2. One max-capacitance violation (headline count), net not yet identified.
+  3. About 24 max-fanout violations per timing corner, mainly clock-tree buffers driving 13 to 18 sinks against a limit of 10.
+- The array's critical path is the same multiply-add path as the single PE (PE alone at 15 ns: +2.23 ns), so the controller and wiring cost almost no speed.
+- Area per PE inside the array is about 5340 um2, 19 percent below the standalone PE (6630 um2): a standalone PE needs a buffer on every pin, which array-internal wires do not.
+- Updated size estimates (+-20 percent): 8x8 about 0.35 to 0.40 mm2 of cells, 16x16 about 1.5 mm2.
