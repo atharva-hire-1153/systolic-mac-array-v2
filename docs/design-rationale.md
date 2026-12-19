@@ -81,3 +81,18 @@ This file feeds the final design report.
 ## D10. Datapath (pe_grid) separate from the controller
 - Why: the grid only wires PEs together; timing and control live elsewhere. This lets the Week 5 controller (self-feeding, with a skew bank) replace the testbench-driven control without touching the datapath, and makes each piece testable on its own.
 - ACC_WIDTH is derived from N inside the grid (2*DATA_WIDTH + clog2(N)), so the accumulator can never be too narrow for the array size (D2).
+
+## D11. Two commands, weights persist (start_load, start_compute)
+- Why: v1 reloaded weights on every pass. Splitting load from compute lets one load serve many compute passes, which is the point of a weight-stationary design.
+- Commands are one-cycle pulses accepted only when idle. A command that arrives while busy is ignored, so a late or repeated pulse cannot corrupt a running operation.
+- Known limit: one input vector per compute pass (2N cycles). Back-to-back streaming of vectors is not implemented.
+
+## D12. Per-column capture registers at compute cycle N + c
+- Why: after column c's answer appears at the bottom PE, the pipeline keeps running and overwrites it one cycle later (the v1 bug). Latching each column at exactly cycle N + c freezes it.
+- Evidence: with the capture one cycle late, the test fails with hundreds of errors.
+
+## D13. result_valid is held until the next command
+- Why: the result stays readable at any time while idle. This simplifies verification and the later AXI-Lite wrapper (software can read whenever it likes). It drops when a new command starts.
+
+## D14. Counter width follows N: clog2(2*N) bits
+- Why: v1 counters were sized for N=4 only. The count range is 0 to 2N-1, so the width is computed from N and the design works for any N.
