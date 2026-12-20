@@ -129,3 +129,11 @@ This file feeds the final design report.
 - Why: running every test by clicking through Vivado is slow and easy to skip. scripts/regress.py runs the PE testbench, the array testbench on the NumPy vectors, and a Yosys read-and-synthesize check (the step v1's array failed) in about 16 seconds, and returns a non-zero exit code on any failure.
 - With --mutants it breaks the design on purpose in 7 ways (unsigned activation, truncated product, wrong enable priority, late capture, command accepted while busy, result_valid not held, weights fed in the wrong order) and requires that a testbench fails each time. A test suite that cannot fail proves nothing; this proves it can.
 - Icarus Verilog is used for the script and gives identical error counts to Vivado on every test. Vivado remains the tool for waveforms.
+
+## D18. FPGA comparison (Artix-7 xc7a200t, 4x4 array, 100 MHz target)
+- Table (LUTs / flip-flops / DSPs / setup slack): v1 + DSP hint 93 / 371 / 16 / +5.526 ns (synthesis only); v1 no hint 1222 / n.r. / 0 / n.r.; v2 no hint 1191 / 583 / 0 / +4.505 ns synthesis-only, +3.437 ns after place and route; v2 + hint 17 / 111 / 16 / +7.991 ns synthesis-only.
+- v2 has no vendor attribute in the repo RTL (portability). The FPGA hint is a one-line variant: add (* use_dsp = "yes" *) in front of the product wire declaration. Yosys and Icarus ignore it.
+- With the hint, Vivado absorbs the weight, activation and partial-sum registers into the DSP48E1 blocks and chains the partial sums through the PCIN cascade (weights through BCIN): the 4x4 datapath becomes 16 cascaded DSPs. Likely reason v1 did not get this: v1 used an asynchronous reset, and the DSP registers support only synchronous reset (inferred, not tested).
+- The DSP block's minimum clock period is 2.863 ns (about 349 MHz), so that is the synthesis-only ceiling.
+- Without the hint, right-sizing the accumulator saves only 2.5 percent of LUTs on the FPGA (1191 vs 1222), because FPGA adders use dedicated carry chains. The large saving (35 percent area) is an ASIC effect (D2).
+- These are Vivado results at 100 MHz without I/O constraints; internal register-to-register paths only.
