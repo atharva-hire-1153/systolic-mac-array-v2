@@ -124,3 +124,8 @@ This file feeds the final design report.
 - Chosen: 150 um. Antenna 0, area +2.6 percent over the no-diode run (the default threshold cost +9.4 percent). Setup slack about +2.2 ns, hold +0.11 ns, DRC and LVS clean.
 - Known and deferred to Week 9 (8x8): (a) max-fanout violations are advisory (a design guideline in the constraints, not a foundry rule; slew has 0 violations); (b) one max-capacitance violation on the clock root buffer, 0.207 pF against a 0.200 pF limit (3.5 percent over). The 8x8 builds a different clock tree, so it is fixed there.
 - Note for the 8x8: the die is about twice as wide, so more nets exceed 150 um. Re-check the threshold there.
+
+## D17. One-command regression with built-in mutation testing
+- Why: running every test by clicking through Vivado is slow and easy to skip. scripts/regress.py runs the PE testbench, the array testbench on the NumPy vectors, and a Yosys read-and-synthesize check (the step v1's array failed) in about 16 seconds, and returns a non-zero exit code on any failure.
+- With --mutants it breaks the design on purpose in 7 ways (unsigned activation, truncated product, wrong enable priority, late capture, command accepted while busy, result_valid not held, weights fed in the wrong order) and requires that a testbench fails each time. A test suite that cannot fail proves nothing; this proves it can.
+- Icarus Verilog is used for the script and gives identical error counts to Vivado on every test. Vivado remains the tool for waveforms.
