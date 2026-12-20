@@ -137,3 +137,10 @@ This file feeds the final design report.
 - The DSP block's minimum clock period is 2.863 ns (about 349 MHz), so that is the synthesis-only ceiling.
 - Without the hint, right-sizing the accumulator saves only 2.5 percent of LUTs on the FPGA (1191 vs 1222), because FPGA adders use dedicated carry chains. The large saving (35 percent area) is an ASIC effect (D2).
 - These are Vivado results at 100 MHz without I/O constraints; internal register-to-register paths only.
+
+## D19. First 8x8 run through OpenLane (Sky130, 15 ns, 4x4 clean-up recipe unchanged)
+- Flow completes. DRC clean, LVS clean, setup +2.20 ns, hold +0.104 ns.
+- 59621 cells, 364976 um2 (0.365 mm2), 2295 flops, die 915 x 926 um. Four times the PEs cost 4.17 times the area; the critical path (PE multiply-add) is unchanged from the 4x4 (+2.20 vs +2.18 ns).
+- Open items, same three kinds as the 4x4 but larger: antenna 2 nets / 2 pins (4x4: 0), max-capacitance 10 (4x4: 1), max-fanout 440 (4x4: 88). The 4x4 recipe (cluster size 10, antenna margin 30, heuristic diodes at 150 um) is a starting point, not final: the die is about twice as wide.
+- Predictions made before the run (area, flops, die size, timing) all held.
+- Decision: the 8x8 is cleaned up in time-boxed rounds now (one diagnostic round and one fix run), and fully closed after the RTL is final (skew bank, new controller and AXI-Lite wrapper in Weeks 5 to 7 change the layout).
