@@ -1,0 +1,15 @@
+{
+  "DESIGN_NAME": "systolic_array",
+  "VERILOG_FILES": [
+    "dir::../../rtl/PE_MAC.v",
+    "dir::../../rtl/pe_grid.v",
+    "dir::../../rtl/systolic_array.v"
+  ],
+  "SYNTH_PARAMETERS": ["N=8"],
+  "CLOCK_PORT": "clk",
+  "CLOCK_PERIOD": 15,
+  "CTS_SINK_CLUSTERING_SIZE": 10,
+  "GRT_ANTENNA_MARGIN": 30,
+  "RUN_HEURISTIC_DIODE_INSERTION": true,
+  "HEURISTIC_ANTENNA_THRESHOLD": 150
+}
