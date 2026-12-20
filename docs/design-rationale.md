@@ -115,3 +115,12 @@ This file feeds the final design report.
 - The array's critical path is the same multiply-add path as the single PE (PE alone at 15 ns: +2.23 ns), so the controller and wiring cost almost no speed.
 - Area per PE inside the array is about 5340 um2, 19 percent below the standalone PE (6630 um2): a standalone PE needs a buffer on every pin, which array-internal wires do not.
 - Updated size estimates (+-20 percent): 8x8 about 0.35 to 0.40 mm2 of cells, 16x16 about 1.5 mm2.
+
+## D16. OpenLane clean-up recipe for the 4x4 array (antenna fix)
+- Problem: the first 4x4 run failed antenna on 2 nets. The failing nets were the weight_en distribution tree (a gate computing state == LOAD, buffered across the die). The violated rule was the met1/met2 side-area ratio, 1 to 31 percent over the limit of 400.
+- Recipe (15 ns clock): CTS_SINK_CLUSTERING_SIZE=10, GRT_ANTENNA_MARGIN=30, RUN_HEURISTIC_DIODE_INSERTION=true, HEURISTIC_ANTENNA_THRESHOLD=150 (um).
+- What each does: smaller clock-tree clusters cut max-fanout violations from 24 to 13; heuristic diode insertion puts a protection diode at the sinks of long nets before routing; the threshold decides how long a net must be to get diodes (default 90 um).
+- Threshold sweep (area, antenna nets, fanout violations): no diode step 85357 um2, 3, 13; 90 um 93422 um2, 0, 318; 150 um 87554 um2, 0, 88; 250 um 86113 um2, 1, 31; 350 um 85602 um2, 2, 17. Each extra cell has area 2.50 um2, the size of one diode cell.
+- Chosen: 150 um. Antenna 0, area +2.6 percent over the no-diode run (the default threshold cost +9.4 percent). Setup slack about +2.2 ns, hold +0.11 ns, DRC and LVS clean.
+- Known and deferred to Week 9 (8x8): (a) max-fanout violations are advisory (a design guideline in the constraints, not a foundry rule; slew has 0 violations); (b) one max-capacitance violation on the clock root buffer, 0.207 pF against a 0.200 pF limit (3.5 percent over). The 8x8 builds a different clock tree, so it is fixed there.
+- Note for the 8x8: the die is about twice as wide, so more nets exceed 150 um. Re-check the threshold there.
