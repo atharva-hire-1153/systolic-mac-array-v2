@@ -144,3 +144,10 @@ This file feeds the final design report.
 - Open items, same three kinds as the 4x4 but larger: antenna 2 nets / 2 pins (4x4: 0), max-capacitance 10 (4x4: 1), max-fanout 440 (4x4: 88). The 4x4 recipe (cluster size 10, antenna margin 30, heuristic diodes at 150 um) is a starting point, not final: the die is about twice as wide.
 - Predictions made before the run (area, flops, die size, timing) all held.
 - Decision: the 8x8 is cleaned up in time-boxed rounds now (one diagnostic round and one fix run), and fully closed after the RTL is final (skew bank, new controller and AXI-Lite wrapper in Weeks 5 to 7 change the layout).
+
+## D20. 8x8 clean-up attempt: flow settings alone did not converge
+- Run array8_fix1 changed four things at once: CTS_MAX_CAP 0.18 pF (clock tree target below the 0.2 pF limit), GRT_ANTENNA_MARGIN 30 to 50, GRT_ANTENNA_ITERS 3 to 6, and the post-placement and post-routing repair capacitance margins to 25 percent.
+- Result against the first 8x8 run: antenna 2 to 4 nets, max-cap 10 to 9, max-slew 6 (not recorded before), max-fanout 440 to 461, area 364976 to 365207 um2 (+0.06 percent), setup +2.20 to +2.21 ns, hold +0.104 ns unchanged. DRC and LVS clean in both.
+- Reading: the area barely moved, so these knobs have little effect on the structure; the last few antenna nets are near the limit and vary from run to run. My predictions (antenna 0, fewer capacitance violations, +1 to 3 percent area) were wrong.
+- Decision: stop tuning flow settings now. The RTL still changes (Weeks 5 to 7), so closure is done on the final design in Weeks 8 to 9. Levers to try then, in order: re-sweep the diode threshold (worked on the 4x4), per-row local copies of weight_en and compute_en in RTL, lower floorplan density.
+- Label: not fixed, deferred with a plan. About 2 to 4 antenna nets of roughly 60000 cells, 9 capacitance and 6 slew violations remain at 8x8.
