@@ -2,7 +2,7 @@
 """Run every test with one command.
 
     python3 scripts/regress.py            run all tests
-    python3 scripts/regress.py --mutants  also break the design on purpose in 7 ways
+    python3 scripts/regress.py --mutants  also break the design on purpose in 10 ways
                                           and check that the tests notice each one
 
 Needs (Ubuntu / WSL):   sudo apt install -y iverilog python3-numpy yosys
@@ -23,6 +23,7 @@ BUILD = ROOT / "build"
 RUNDIR = BUILD / "a" / "b" / "c" / "d" / "e"
 
 RTL = ["rtl/PE_MAC.v", "rtl/pe_grid.v", "rtl/systolic_array.v"]
+ENGINE_RTL = RTL + ["rtl/systolic_engine.v"]
 
 
 def run(cmd, cwd=ROOT):
@@ -52,13 +53,18 @@ def test_array():
     return ok and "ALL TESTS PASSED" in log, log
 
 
-def test_yosys():
+def test_engine():
+    log, ok = simulate("tb_engine", ENGINE_RTL + ["tb/tb_engine.v"])
+    return ok and "ALL TESTS PASSED" in log, log
+
+
+def test_yosys(files=None, top="systolic_array"):
     """Can the open-source synthesis tool (the one OpenLane uses) read and synthesize the RTL?
     This is the check that v1's array-style ports would have failed."""
     if not shutil.which("yosys"):
         return None, "yosys not installed, skipped (sudo apt install yosys)"
-    script = ("read_verilog " + " ".join(RTL) +
-              "; hierarchy -top systolic_array; synth -top systolic_array -flatten")
+    script = ("read_verilog " + " ".join(files or RTL) +
+              "; hierarchy -top %s; synth -top %s -flatten" % (top, top))
     r = run(["yosys", "-q", "-p", script])
     return r.returncode == 0, r.stdout + r.stderr
 
@@ -113,6 +119,14 @@ MUTANTS = [
      "                    result_valid <= 1'b0;\n", "array"),
     ("Testbench: weights fed in wrong order", "tb/tb_array.v",
      "weight_col_in = wmem[N-1-k];", "weight_col_in = wmem[k];", "array"),
+    ("Engine: weight rows fed top row first", "rtl/systolic_engine.v",
+     "cycle_idx == N - 1 - wi", "cycle_idx == wi", "engine"),
+    ("Engine: vector only present at cycle 0", "rtl/systolic_engine.v",
+     "wire [N*DATA_WIDTH-1:0] act_row = act_vector;",
+     "wire [N*DATA_WIDTH-1:0] act_row = (cycle_idx == 0) ? act_vector : {N*DATA_WIDTH{1'b0}};", "engine"),
+    ("Engine: vector one cycle late", "rtl/systolic_engine.v",
+     "wire [N*DATA_WIDTH-1:0] act_row = act_vector;",
+     "wire [N*DATA_WIDTH-1:0] act_row = (cycle_idx > 0) ? act_vector : {N*DATA_WIDTH{1'b0}};", "engine"),
 ]
 
 
@@ -135,6 +149,8 @@ def test_mutants():
         target.write_text(text.replace(old, new))
         if which == "pe":
             log, ok = simulate("mut_pe", ["rtl/PE_MAC.v", "tb/tb_pe.v"], src_root=mut)
+        elif which == "engine":
+            log, ok = simulate("mut_engine", ENGINE_RTL + ["tb/tb_engine.v"], src_root=mut)
         else:
             log, ok = simulate("mut_array", RTL + ["tb/tb_array.v"], src_root=mut)
         if not ok:
@@ -173,6 +189,16 @@ def main():
         failed = True
         print(log[-1500:])
 
+    ok, log = test_engine()
+    print("  Engine testbench (N=3,4,8) ....... %s" % ("PASS" if ok else "FAIL"))
+    if not ok:
+        failed = True
+        print(log[-1500:])
+    else:
+        for line in log.splitlines():
+            if line.startswith(("LATENCY", "THROUGHPUT")):
+                print("      " + line)
+
     ok, log = test_yosys()
     label = "skipped" if ok is None else ("PASS" if ok else "FAIL")
     print("  Yosys reads and synthesizes ...... %s" % label)
@@ -181,6 +207,13 @@ def main():
         print(log[-1500:])
     elif ok is None:
         print("      (%s)" % log)
+
+    ok, log = test_yosys(ENGINE_RTL, "systolic_engine")
+    label = "skipped" if ok is None else ("PASS" if ok else "FAIL")
+    print("  Yosys reads the engine ........... %s" % label)
+    if ok is False:
+        failed = True
+        print(log[-1500:])
 
     ok, note = vectors_match()
     if ok is True:

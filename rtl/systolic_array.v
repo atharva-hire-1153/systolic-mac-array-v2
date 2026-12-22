@@ -33,7 +33,12 @@ module systolic_array #(
 
     output reg  [N*ACC_WIDTH-1:0]    result_flat,
     output reg                       result_valid,
-    output wire                      busy
+    output wire                      busy,
+
+    // read-only phase information, used by a wrapper that feeds the array
+    output wire                      loading,      // high during the N load cycles
+    output wire                      computing,    // high during the 2N compute cycles
+    output wire [$clog2(2*N)-1:0]    cycle_idx     // cycle number inside the phase
 );
 
     localparam IDLE    = 2'd0;
@@ -48,6 +53,9 @@ module systolic_array #(
     wire weight_en  = (state == LOAD);
     wire compute_en = (state == COMPUTE);
     assign busy = (state != IDLE);
+    assign loading   = weight_en;
+    assign computing = compute_en;
+    assign cycle_idx = cnt;
 
     wire [N*ACC_WIDTH-1:0] grid_psum;
 

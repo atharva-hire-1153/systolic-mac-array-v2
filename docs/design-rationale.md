@@ -151,3 +151,14 @@ This file feeds the final design report.
 - Reading: the area barely moved, so these knobs have little effect on the structure; the last few antenna nets are near the limit and vary from run to run. My predictions (antenna 0, fewer capacitance violations, +1 to 3 percent area) were wrong.
 - Decision: stop tuning flow settings now. The RTL still changes (Weeks 5 to 7), so closure is done on the final design in Weeks 8 to 9. Levers to try then, in order: re-sweep the diode threshold (worked on the 4x4), per-row local copies of weight_en and compute_en in RTL, lower floorplan density.
 - Label: not fixed, deferred with a plan. About 2 to 4 antenna nets of roughly 60000 cells, 9 capacitance and 6 slew violations remain at 8x8.
+
+## D21. Engine A: the skew is implicit for a held vector (and a correction)
+- Engine A feeds the weight rows bottom-first by selecting with the core's cycle counter, and passes the held activation vector straight into the array. No skew logic exists.
+- Why it works: each PE passes its activation on through one register, and the partial sum has no feedback (psum_out = psum_in + product). Row r therefore only needs act_vector[r] valid at compute cycle r; a vector held steady for the whole pass satisfies that for every row.
+- Correction: an earlier statement in this log's source discussion said activations must be zero outside their slot. That is too strict for single-vector passes. It was found when a break-it-on-purpose check (remove the gating) was missed by the tests: it was an equivalent change, not a test gap.
+- Streaming (overlapping vectors) does need real skew registers, because several vectors are in flight at once. That is the reason for engine B.
+
+## D22. LATE report: definition and engine A baseline
+- LATE = Latency, Area, Throughput, Energy. Latency and throughput are measured in cycles by the testbench and converted to time with the achieved clock; area from OpenLane cell area; energy as a relative estimate (same assumptions for every variant).
+- Engine A baseline (measured): latency 2N+1 cycles (7, 9, 17 for N = 3, 4, 8); throughput one vector per 2N+1 cycles. For N=8 at 15 ns: 255 ns latency and about 0.25 GMAC/s.
+- Core throughput and system throughput (through the bus wrapper) will be reported separately.
