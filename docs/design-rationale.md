@@ -162,3 +162,9 @@ This file feeds the final design report.
 - LATE = Latency, Area, Throughput, Energy. Latency and throughput are measured in cycles by the testbench and converted to time with the achieved clock; area from OpenLane cell area; energy as a relative estimate (same assumptions for every variant).
 - Engine A baseline (measured): latency 2N+1 cycles (7, 9, 17 for N = 3, 4, 8); throughput one vector per 2N+1 cycles. For N=8 at 15 ns: 255 ns latency and about 0.25 GMAC/s.
 - Core throughput and system throughput (through the bus wrapper) will be reported separately.
+
+## D24. Scope decision: engine B deferred, finish engine A with AXI-Lite and a clean layout
+- Reason: limited time (end of vacation, busy semester). A complete verified system with a real layout is worth more than a larger unfinished one, and behind AXI-Lite the streaming benefit would mostly not reach the system level.
+- Recorded as a limitation and future work: docs/future-work-streaming.md (design sketch, cost and speed-up estimates, test plan).
+- Definition of done: Level 1 = wrapper verified and the full design through OpenLane at 8x8 with DRC and LVS clean and timing met at 15 ns; Level 2 = antenna, capacitance and slew clean or each remaining item documented; Level 3 (if time) = tiling reference, Conv2d demo, FPGA fmax study.
+- Terminology: the OpenLane result is a hardened macro (a finished block layout with pins), not a full chip with a pad ring.
