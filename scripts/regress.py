@@ -2,7 +2,7 @@
 """Run every test with one command.
 
     python3 scripts/regress.py            run all tests
-    python3 scripts/regress.py --mutants  also break the design on purpose in 10 ways
+    python3 scripts/regress.py --mutants  also break the design on purpose in 16 ways
                                           and check that the tests notice each one
 
 Needs (Ubuntu / WSL):   sudo apt install -y iverilog python3-numpy yosys
@@ -24,6 +24,7 @@ RUNDIR = BUILD / "a" / "b" / "c" / "d" / "e"
 
 RTL = ["rtl/PE_MAC.v", "rtl/pe_grid.v", "rtl/systolic_array.v"]
 ENGINE_RTL = RTL + ["rtl/systolic_engine.v"]
+AXIL_RTL = ENGINE_RTL + ["rtl/systolic_axil.v"]
 
 
 def run(cmd, cwd=ROOT):
@@ -55,6 +56,11 @@ def test_array():
 
 def test_engine():
     log, ok = simulate("tb_engine", ENGINE_RTL + ["tb/tb_engine.v"])
+    return ok and "ALL TESTS PASSED" in log, log
+
+
+def test_axil():
+    log, ok = simulate("tb_axil", AXIL_RTL + ["tb/tb_axil.v"])
     return ok and "ALL TESTS PASSED" in log, log
 
 
@@ -127,6 +133,20 @@ MUTANTS = [
     ("Engine: vector one cycle late", "rtl/systolic_engine.v",
      "wire [N*DATA_WIDTH-1:0] act_row = act_vector;",
      "wire [N*DATA_WIDTH-1:0] act_row = (cycle_idx > 0) ? act_vector : {N*DATA_WIDTH{1'b0}};", "engine"),
+    ("AXI-Lite: results zero-extended, not sign-extended", "rtl/systolic_axil.v",
+     "rd_mux = {{(32-ACC){result[rk*ACC + ACC - 1]}}, result[rk*ACC +: ACC]};",
+     "rd_mux = {{(32-ACC){1'b0}}, result[rk*ACC +: ACC]};", "axil"),
+    ("AXI-Lite: weight/act writes accepted while busy", "rtl/systolic_axil.v",
+     "if (do_write && !busy_ext) begin", "if (do_write) begin", "axil"),
+    ("AXI-Lite: RESULT_VALID not masked by BUSY", "rtl/systolic_axil.v",
+     "{30'd0, result_valid & ~busy_ext, busy_ext}", "{30'd0, result_valid, busy_ext}", "axil"),
+    ("AXI-Lite: BUSY misses the start-pulse cycle", "rtl/systolic_axil.v",
+     "wire             busy_ext = engine_busy | start_load_q | start_compute_q;",
+     "wire             busy_ext = engine_busy;", "axil"),
+    ("AXI-Lite: byte strobes ignored", "rtl/systolic_axil.v",
+     "wstrb_q <= s_axi_wstrb;", "wstrb_q <= 4'hF;", "axil"),
+    ("AXI-Lite: weight words written in reverse order", "rtl/systolic_axil.v",
+     "if (waddr_q == WEIGHT_WORD + wi)", "if (waddr_q == WEIGHT_WORD + (WW - 1 - wi))", "axil"),
 ]
 
 
@@ -151,6 +171,8 @@ def test_mutants():
             log, ok = simulate("mut_pe", ["rtl/PE_MAC.v", "tb/tb_pe.v"], src_root=mut)
         elif which == "engine":
             log, ok = simulate("mut_engine", ENGINE_RTL + ["tb/tb_engine.v"], src_root=mut)
+        elif which == "axil":
+            log, ok = simulate("mut_axil", AXIL_RTL + ["tb/tb_axil.v"], src_root=mut)
         else:
             log, ok = simulate("mut_array", RTL + ["tb/tb_array.v"], src_root=mut)
         if not ok:
@@ -199,6 +221,16 @@ def main():
             if line.startswith(("LATENCY", "THROUGHPUT")):
                 print("      " + line)
 
+    ok, log = test_axil()
+    print("  AXI-Lite testbench (N=4,8) ....... %s" % ("PASS" if ok else "FAIL"))
+    if not ok:
+        failed = True
+        print(log[-1500:])
+    else:
+        for line in log.splitlines():
+            if line.startswith("SYSTEM"):
+                print("      " + line)
+
     ok, log = test_yosys()
     label = "skipped" if ok is None else ("PASS" if ok else "FAIL")
     print("  Yosys reads and synthesizes ...... %s" % label)
@@ -211,6 +243,13 @@ def main():
     ok, log = test_yosys(ENGINE_RTL, "systolic_engine")
     label = "skipped" if ok is None else ("PASS" if ok else "FAIL")
     print("  Yosys reads the engine ........... %s" % label)
+    if ok is False:
+        failed = True
+        print(log[-1500:])
+
+    ok, log = test_yosys(AXIL_RTL, "systolic_axil")
+    label = "skipped" if ok is None else ("PASS" if ok else "FAIL")
+    print("  Yosys reads the AXI-Lite wrapper . %s" % label)
     if ok is False:
         failed = True
         print(log[-1500:])

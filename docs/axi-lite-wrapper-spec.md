@@ -1,4 +1,4 @@
-# AXI-Lite wrapper spec (proposed; engine A; N even)
+# AXI-Lite wrapper spec (engine A; N a multiple of 4)
 
 Module: systolic_axil (wraps systolic_engine). 32-bit data, 8-bit byte address, word-aligned accesses.
 
@@ -20,6 +20,8 @@ General N: weight words = N*N*8/32, activation words = N*8/32, result words = N.
 - RESULT registers hold the last finished result; STATUS.RESULT_VALID says when it is fresh.
 - One outstanding transaction at a time. BRESP and RRESP are always OKAY. Unmapped reads return 0, unmapped writes are ignored. Byte strobes are honoured for WEIGHT and ACT.
 - No interrupt; software polls STATUS.
+- BUSY also covers the cycle between a CONTROL write and the engine starting, and RESULT_VALID is never 1 while BUSY is 1, so software can poll immediately after a START.
+- Why N must be a multiple of 4: the activation vector is N*8 bits and the weights are N*N*8 bits; both must fill whole 32-bit words.
 
 ## Software sequence
 1. Write WEIGHT0..15, write CONTROL = 1 (load), poll STATUS until BUSY = 0.

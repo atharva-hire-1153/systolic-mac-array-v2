@@ -168,3 +168,10 @@ This file feeds the final design report.
 - Recorded as a limitation and future work: docs/future-work-streaming.md (design sketch, cost and speed-up estimates, test plan).
 - Definition of done: Level 1 = wrapper verified and the full design through OpenLane at 8x8 with DRC and LVS clean and timing met at 15 ns; Level 2 = antenna, capacitance and slew clean or each remaining item documented; Level 3 (if time) = tiling reference, Conv2d demo, FPGA fmax study.
 - Terminology: the OpenLane result is a hardened macro (a finished block layout with pins), not a full chip with a pad ring.
+
+## D25. AXI-Lite wrapper (engine A) and what its tests found
+- Built as spec'd: register file holds weights and the activation vector; CONTROL bits make one-cycle start pulses; STATUS = BUSY and RESULT_VALID; results sign-extended to 32 bits; WEIGHT/ACT/CONTROL writes ignored while BUSY; byte strobes honoured; weight/act registers have no reset (saves area, undefined until written).
+- Correction to the spec: N must be a multiple of 4 (not just even), because the activation vector (N*8 bits) must fill whole 32-bit words.
+- Test gap found and closed: the first bus-master model did one transaction at a time, so two break-it checks (BUSY not covering the start-pulse cycle; RESULT_VALID not masked by BUSY) were missed. AXI read and write channels are independent, so a master can read STATUS in the cycle the write response appears. A second bus-master task now does exactly that, and both checks are caught.
+- Verified: N = 4 and 8, 60 vectors per set from the NumPy files, delayed BREADY/RREADY, byte strobes, register map, ignored writes during BUSY (N = 8). Regression now has 16 break-it checks, all caught.
+- System throughput measured through the bus with the test master (about 4 to 5 cycles per transaction, tight polling): N = 4 about 41 cycles per vector (core: 9); N = 8 about 72 cycles per vector (core: 17), i.e. about 4.2 to 4.6 times slower than the core. Report core and system throughput separately.
